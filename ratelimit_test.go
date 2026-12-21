@@ -228,11 +228,11 @@ func TestPer(t *testing.T) {
 // callers without relying on scheduling or real sleeps.
 type fixedClock struct{ now time.Time }
 
-func (c fixedClock) Now() time.Time      { return c.now }
+func (c fixedClock) Now() time.Time    { return c.now }
 func (fixedClock) Sleep(time.Duration) {}
 
 func TestTakeAtUnixEpoch(t *testing.T) {
-	for _, start := range []int64{-1, 0} {
+	for _, start := range []int64{0, -1} {
 		clk := fixedClock{time.Unix(start, 0)}
 		rl := New(1, WithClock(clk), WithoutSlack)
 		const calls = 16
