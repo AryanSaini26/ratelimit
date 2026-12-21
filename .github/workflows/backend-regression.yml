@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        go: ['1.26.x', '1.27.x']
+        go: ['1.21.x', '1.26.x', '1.27.x']
     steps:
       - uses: actions/checkout@v6
         with:
@@ -37,7 +37,7 @@ jobs:
           go test -v -count=1 -run '^TestTakeAtUnixEpoch$' .
           go test -race -count=100 -run '^TestTakeAtUnixEpoch$' .
           go vet ./...
-          GOMAXPROCS=2 go test -race -count=1 -parallel=1 -v -timeout=90s ./...
+          GOMAXPROCS=1 go test -race -count=1 -parallel=1 -v -timeout=90s ./...
       - name: Verify formatting
         if: always()
         run: |
