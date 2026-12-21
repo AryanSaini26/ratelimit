@@ -1,0 +1,45 @@
+name: Backend regression
+on:
+  push:
+    branches: [verify/backend-regression]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.21.x', '1.27.x']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false
+      - name: Test against upstream
+        run: |
+          go version
+          git checkout 7bbcc4759231aa657fee5b863acec52e19eb50fe -- limiter_atomic_int64.go
+          if go test -count=1 -run '^TestTakeAtUnixEpoch$' . > /tmp/before.log 2>&1; then
+            echo "Baseline passes on this toolchain"
+          else
+            tail -45 /tmp/before.log
+            grep -F -- '--- FAIL: TestTakeAtUnixEpoch' /tmp/before.log
+          fi
+          git checkout HEAD -- limiter_atomic_int64.go
+      - name: Test the fix and run the suite
+        run: |
+          go test -v -count=1 -run '^TestTakeAtUnixEpoch$' .
+          go test -race -count=100 -run '^TestTakeAtUnixEpoch$' .
+          go test -race -count=1 ./...
+          go vet ./...
+      - name: Verify formatting
+        if: always()
+        run: |
+          gofmt -d limiter_atomic_int64.go ratelimit_test.go
+          test -z "$(gofmt -l limiter_atomic_int64.go ratelimit_test.go)"
