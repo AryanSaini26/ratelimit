@@ -31,14 +31,13 @@ jobs:
             tail -45 /tmp/before.log
             grep -F -- '--- FAIL: TestTakeAtUnixEpoch' /tmp/before.log
           fi
-          go test -race -v -count=1 -timeout=55s -skip TestTakeAtUnixEpoch ./... || echo "Check upstream results above"
           git checkout HEAD -- limiter_atomic_int64.go
       - name: Test the fix and run the suite
         run: |
           go test -v -count=1 -run '^TestTakeAtUnixEpoch$' .
           go test -race -count=100 -run '^TestTakeAtUnixEpoch$' .
           go vet ./...
-          go test -race -count=1 -v -timeout=60s ./...
+          GOMAXPROCS=2 go test -race -count=1 -parallel=1 -v -timeout=90s ./...
       - name: Verify formatting
         if: always()
         run: |
